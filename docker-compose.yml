@@ -1,0 +1,54 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: estately-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: Estately
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: base64:u2ir19/pyrz6GlLP/qAYHX866Fp0Etrz71EHk1PgQMU=
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: estately
+      DB_USERNAME: estately
+      DB_PASSWORD: secret
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - estately
+
+  mysql:
+    image: mysql:8.0
+    container_name: estately-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: estately
+      MYSQL_USER: estately
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: rootsecret
+    ports:
+      - "3307:3306"
+    volumes:
+      - estately-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootsecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - estately
+
+volumes:
+  estately-db:
+
+networks:
+  estately:
+    driver: bridge
